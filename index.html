@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación Modular CNCI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #2a6aff, #ff8500);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            background-color: white;
+            border-radius: 2rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            max-width: 90%;
+            width: 100%;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .login-container, .dashboard-container, .admin-container {
+            min-height: 600px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        
+        @media (min-width: 1024px) {
+            .login-container, .dashboard-container, .admin-container {
+                padding: 4rem;
+            }
+        }
+
+        .dashboard-container {
+            justify-content: flex-start;
+            text-align: left;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .admin-container {
+            justify-content: flex-start;
+            text-align: left;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .tab-button.active {
+            background-color: #2a6aff;
+            color: white;
+            border-color: #2a6aff;
+        }
+
+        .card-container {
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+        }
+
+        @media (min-width: 768px) {
+            .card-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .circular-progress {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: conic-gradient(currentColor 0% 0deg, transparent 0% 360deg);
+        }
+
+        .circular-progress::before {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: white;
+        }
+
+        .circular-progress-text {
+            position: relative;
+            z-index: 10;
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            margin-top: 2rem;
+            padding: 1rem;
+        }
+        
+        .tooltip {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 50;
+        }
+
+        .floating-message {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #2a6aff;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body class="bg-blue-600">
+    <!-- Contenedor principal de la aplicación -->
+    <main class="container">
+        <!-- Pantalla de Login -->
+        <section id="login-screen" class="login-container">
+            <img src="https://i.ibb.co/m5QcyKWg/Logo-CNCI.png" alt="Logo CNCI" class="w-52 mb-8 animate-pulse">
+            <h1 class="text-3xl lg:text-4xl font-bold mb-2">Evaluación Modular – Departamento de Servicios Estudiantiles 📊</h1>
+            <p class="text-lg lg:text-xl text-gray-600 font-medium mb-4">Módulo M8, Agosto 2025 🗓️</p>
+            <p class="text-gray-500 mb-6 max-w-sm text-center">Consulta tu desempeño del módulo de manera detallada ingresando tu usuario Vici. ✨</p>
+            <input type="text" id="user-input" placeholder="Ingresa tu usuario" class="w-full max-w-xs px-4 py-3 rounded-xl border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+            <button id="login-btn" class="mt-6 w-full max-w-xs bg-blue-500 text-white font-semibold py-3 px-6 rounded-xl hover:bg-blue-600 transition-all duration-300 transform hover:scale-105 shadow-md">Consultar mi Evaluación 🔎</button>
+        </section>
+
+        <!-- Pantalla del Dashboard -->
+        <section id="dashboard-screen" class="dashboard-container hidden">
+            <!-- Botón de volver al login -->
+            <button id="logout-btn-dashboard" class="absolute top-4 right-4 bg-gray-200 text-gray-700 px-4 py-2 rounded-full hover:bg-gray-300 transition-colors flex items-center shadow-md">
+                Volver ⏪
+            </button>
+            <h2 class="text-3xl font-bold mb-2">Resultados de Evaluación 📊</h2>
+            <p class="text-xl text-gray-600 mb-4" id="user-name"></p>
+            
+            <!-- Contenedor de pestañas -->
+            <div class="w-full flex justify-center mb-8">
+                <div class="flex bg-gray-100 rounded-full p-1 border border-gray-200">
+                    <button id="tab-resumen" class="tab-button active px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1">
+                        Resumen General 📝
+                    </button>
+                    <button id="tab-tendencias" class="tab-button px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1">
+                        Tendencias 📈
+                    </button>
+                    <button id="tab-insignias" class="tab-button px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1">
+                        Insignias 🏆
+                    </button>
+                    <button id="tab-mejora" class="tab-button px-4 py-2 text-sm font-medium rounded-full transition-colors flex items-center gap-1">
+                        Plan de Mejora 🛠️
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenido de las pestañas -->
+            <div id="content-resumen" class="tab-content w-full">
+                <!-- Secciones de calificación general y meta de llamadas -->
+                <div class="flex flex-col md:flex-row gap-4 mb-8 w-full justify-center">
+                    <div class="bg-gray-100 p-6 rounded-2xl shadow-md w-full md:w-1/2">
+                        <h3 class="text-xl font-semibold mb-2 flex items-center gap-2">Calificación General 🌟</h3>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="general-score-bar" class="h-4 rounded-full bg-blue-500 transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                        <p id="general-score-text" class="text-gray-600 mt-2 text-sm"></p>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-2xl shadow-md w-full md:w-1/2">
+                        <h3 class="text-xl font-semibold mb-2 flex items-center gap-2">Meta de Llamadas 📞</h3>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="call-goal-bar" class="h-4 rounded-full bg-orange-500 transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                        <p id="call-goal-text" class="text-gray-600 mt-2 text-sm"></p>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de categorías y criterios -->
+                <div id="categories-container" class="card-container">
+                    <!-- Las tarjetas se insertarán aquí por JavaScript -->
+                </div>
+            </div>
+
+            <div id="content-tendencias" class="tab-content w-full hidden">
+                <h3 class="text-2xl font-semibold mb-4">Gráfica Anual de Desempeño 🗓️</h3>
+                <div class="w-full p-4 bg-gray-100 rounded-xl shadow-md">
+                    <div class="chart-container">
+                        <canvas id="performance-chart" class="w-full h-full"></canvas>
+                        <div id="tooltip" class="tooltip"></div>
+                    </div>
+                </div>
+
+                <h3 class="text-2xl font-semibold mt-8 mb-4">Comparativa Mensual 📊</h3>
+                <div class="flex flex-col md:flex-row gap-4 w-full">
+                    <!-- Tarjetas de comparativa mensual -->
+                    <div class="flex-1 bg-gray-100 p-6 rounded-2xl shadow-md text-center">
+                        <p class="text-xl text-gray-500">Hace 2 Meses</p>
+                        <p id="trend-2months" class="text-4xl font-bold mt-2 text-gray-700">--</p>
+                    </div>
+                    <div class="flex-1 bg-gray-100 p-6 rounded-2xl shadow-md text-center">
+                        <p class="text-xl text-gray-500">Mes Anterior</p>
+                        <p id="trend-1month" class="text-4xl font-bold mt-2 text-gray-700">--</p>
+                    </div>
+                    <div class="flex-1 bg-gray-100 p-6 rounded-2xl shadow-md text-center">
+                        <p class="text-xl text-gray-500">Mes Actual</p>
+                        <p id="trend-current" class="text-4xl font-bold mt-2 text-gray-700">--</p>
+                        <span id="trend-emoji" class="text-2xl ml-2"></span>
+                    </div>
+                </div>
+
+                <h3 class="text-2xl font-semibold mt-8 mb-4">Métricas Destacadas ✨</h3>
+                <div class="flex flex-col md:flex-row gap-4 w-full">
+                    <div class="flex-1 bg-green-100 border-l-4 border-green-500 p-6 rounded-2xl shadow-md">
+                        <h4 class="text-xl font-semibold text-green-700 mb-2 flex items-center gap-2">La mayor mejora ✅</h4>
+                        <p id="major-improvement-text" class="text-gray-600"></p>
+                    </div>
+                    <div class="flex-1 bg-red-100 border-l-4 border-red-500 p-6 rounded-2xl shadow-md">
+                        <h4 class="text-xl font-semibold text-red-700 mb-2 flex items-center gap-2">Área Crítica ⚠️</h4>
+                        <p id="critical-area-text" class="text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content-insignias" class="tab-content w-full hidden">
+                <h3 class="text-2xl font-semibold mb-4">Tus Insignias 🏅</h3>
+                <div id="badges-container" class="grid gap-4 w-full">
+                    <!-- Insignias obtenidas se insertarán aquí -->
+                </div>
+                <h3 class="text-2xl font-semibold mt-8 mb-4">Próximas Insignias 🚀</h3>
+                <div id="next-badges-container" class="grid gap-4 w-full">
+                    <!-- Próximas insignias se insertarán aquí -->
+                </div>
+            </div>
+
+            <div id="content-mejora" class="tab-content w-full hidden">
+                <h3 class="text-2xl font-semibold mb-4">Plan de Mejora 🛠️</h3>
+                <div class="w-full bg-gray-100 p-6 rounded-2xl shadow-md">
+                    <p class="text-gray-700 mb-4">
+                        Instrucciones para el Plan de Mejora. A partir de los resultados de tu evaluación, identifica de 3 a 4 áreas de oportunidad y describe acciones concretas que puedas implementar para mejorarlas. Indica el plazo estimado y cómo darás seguimiento a cada acción. Sé específico y realista para facilitar el cumplimiento y la evaluación de avances. Ingresa al siguiente enlace, redacta y establece tu plan de mejora antes del 11 de septiembre de 2025.
+                    </p>
+                    <button id="improvement-plan-btn" class="bg-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:bg-orange-600 transition-colors shadow-md mt-4">
+                        Redactar Plan de Mejora ✍️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pantalla del Panel de Administración -->
+        <section id="admin-screen" class="admin-container hidden">
+            <!-- Botón de Cerrar Sesión -->
+            <button id="logout-btn-admin" class="absolute top-4 right-4 bg-gray-200 text-gray-700 px-4 py-2 rounded-full hover:bg-gray-300 transition-colors flex items-center shadow-md">
+                Cerrar Sesión 🚪
+            </button>
+            <h2 class="text-3xl font-bold mb-2">Panel de Administración ⚙️</h2>
+            <div class="w-full max-w-2xl mx-auto mt-4">
+                <!-- Selector de usuario y formulario de edición -->
+                <div class="bg-gray-100 p-6 rounded-2xl shadow-md mb-6">
+                    <h3 class="text-xl font-semibold mb-4 flex items-center gap-2">Editar Estadísticas de Usuario 📝</h3>
+                    <div class="mb-4">
+                        <label for="admin-user-select" class="block text-gray-700 font-medium mb-1">Seleccionar Usuario:</label>
+                        <select id="admin-user-select" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                            <!-- Opciones de usuario se llenarán dinámicamente -->
+                        </select>
+                    </div>
+                    <form id="edit-user-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Campos de edición se llenarán dinámicamente -->
+                    </form>
+                    <button id="save-user-btn" class="mt-6 w-full bg-blue-500 text-white font-semibold py-3 px-6 rounded-xl hover:bg-blue-600 transition-colors shadow-md">
+                        Guardar Cambios 💾
+                    </button>
+                </div>
+                <!-- Sección de carga y descarga de CSV -->
+                <div class="bg-gray-100 p-6 rounded-2xl shadow-md">
+                    <h3 class="text-xl font-semibold mb-4 flex items-center gap-2">Gestión de Datos CSV 📁</h3>
+                    <div class="flex flex-col md:flex-row gap-4 justify-between items-center w-full">
+                        <button id="download-csv-btn" class="w-full md:w-auto bg-orange-500 text-white font-semibold py-3 px-6 rounded-xl hover:bg-orange-600 transition-colors shadow-md">
+                            Descargar Plantilla CSV 📥
+                        </button>
+                        <label for="upload-csv-input" class="w-full md:w-auto bg-gray-300 text-gray-700 font-semibold py-3 px-6 rounded-xl hover:bg-gray-400 transition-colors shadow-md cursor-pointer text-center">
+                            Cargar CSV 📤
+                            <input type="file" id="upload-csv-input" accept=".csv" class="hidden">
+                        </label>
+                    </div>
+                    <button id="apply-csv-btn" class="hidden mt-4 w-full md:w-auto bg-blue-500 text-white font-semibold py-3 px-6 rounded-xl hover:bg-blue-600 transition-colors shadow-md">
+                        Aplicar Cambios desde CSV ✅
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mensaje flotante de confirmación -->
+        <div id="floating-message" class="floating-message"></div>
+    </main>
+    
+    <!-- Script de la aplicación -->
+    <script>
+        // Objeto que simula una base de datos de usuarios
+        const usersDB = {
+            'admin': {
+                role: 'admin'
+            }
+        };
+
+        // Rellena la "base de datos" con usuarios de Asesor01 a Asesor18
+        for (let i = 1; i <= 18; i++) {
+            const asesorId = `Asesor${String(i).padStart(2, '0')}`;
+            usersDB[asesorId] = {
+                role: 'user',
+                name: `Asesor ${i}`,
+                evaluationData: {
+                    generalScore: Math.floor(Math.random() * 100) + 1,
+                    callGoal: Math.floor(Math.random() * 100) + 1,
+                    categories: [
+                        {
+                            name: 'General', emoji: '📝', score: 9.0, supervisionComment: 'Excelente manejo de objeciones.', qualityComment: 'Maneja adecuadamente las objeciones, pero podría profundizar más en ellas.',
+                            criteria: [{ name: 'Manejo de objeciones', score: 9.0 }, { name: 'Manejo de procesos', score: 9.0 }]
+                        },
+                        {
+                            name: 'Retención', emoji: '🔗', score: 7.0, supervisionComment: 'Se cumplió la meta del mes.', qualityComment: 'Oportunidad de mejora en el seguimiento de reincorporaciones.',
+                            criteria: [{ name: 'Conocimiento de procesos de retención', score: 8.5 }, { name: 'Empatía con el estudiante', score: 7.0 }]
+                        },
+                        {
+                            name: 'Llamada', emoji: '📞', score: 8.0, supervisionComment: 'Llamadas claras y concisas.', qualityComment: 'Reducir el tiempo promedio de las llamadas.',
+                            criteria: [{ name: 'Saludo y presentación', score: 9.0 }, { name: 'Escucha activa', score: 8.0 }]
+                        },
+                        {
+                            name: 'WhatsApp', emoji: '💬', score: 10.0, supervisionComment: 'Uso impecable de la herramienta.', qualityComment: 'Mantener la consistencia en el seguimiento.',
+                            criteria: [{ name: 'Gramática y ortografía', score: 10.0 }, { name: 'Tiempo de respuesta', score: 10.0 }]
+                        },
+                        {
+                            name: 'Correo Electrónico', emoji: '📧', score: 9.0, supervisionComment: 'Comunicación profesional y detallada.', qualityComment: 'Asegurar el seguimiento de todos los correos.',
+                            criteria: [{ name: 'Redacción clara', score: 9.0 }, { name: 'Estructura formal', score: 9.0 }]
+                        }
+                    ],
+                    trends: {
+                        scores: [88, 89, 90, 91, 90, 92, 91, 90],
+                        last3Months: [92, 91, 90],
+                        improvement: {
+                            text: 'Incremento del 5% en la eficiencia de procesos en los últimos tres meses.'
+                        },
+                        critical: {
+                            text: 'Reducir el tiempo promedio de las llamadas.'
+                        }
+                    },
+                    badges: {
+                        earned: [
+                            { emoji: '🏆', title: 'Maestro(a) de Procesos', description: 'Por tu impecable ejecución de los procesos de matrícula.' },
+                            { emoji: '🔗', title: 'Campeón(a) de Retención', description: 'Por tu habilidad para retener estudiantes con excelentes negociaciones.' },
+                            { emoji: '💬', title: 'Experto(a) en WhatsApp', description: 'Por tu tiempo de respuesta y atención oportuna en WhatsApp.' }
+                        ],
+                        next: [
+                            { emoji: '🌟', title: 'Estrella del Módulo', strengths: 'Mantener consistencia en procesos de reincorporación.', meta: 'Alcanzar el 95% de reincorporación.' },
+                            { emoji: '🚀', title: 'Cohete de Velocidad', strengths: 'Mejorar el tiempo de respuesta en llamadas.', meta: 'Reducir el tiempo promedio a 1 minuto y 30 segundos.' }
+                        ]
+                    },
+                    improvementPlanLink: 'https://docs.google.com/document/d/1v-B1i4R-P4eXm0j-D3x3mE7E-C2c7H1n/edit?usp=sharing'
+                }
+            };
+        }
+
+        // Referencias a los elementos del DOM
+        const loginScreen = document.getElementById('login-screen');
+        const dashboardScreen = document.getElementById('dashboard-screen');
+        const adminScreen = document.getElementById('admin-screen');
+        const loginBtn = document.getElementById('login-btn');
+        const userInput = document.getElementById('user-input');
+        const userNameElem = document.getElementById('user-name');
+        const generalScoreBar = document.getElementById('general-score-bar');
+        const generalScoreText = document.getElementById('general-score-text');
+        const callGoalBar = document.getElementById('call-goal-bar');
+        const callGoalText = document.getElementById('call-goal-text');
+        const tabs = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const categoriesContainer = document.getElementById('categories-container');
+        const downloadCsvBtn = document.getElementById('download-csv-btn');
+        const uploadCsvInput = document.getElementById('upload-csv-input');
+        const adminUserSelect = document.getElementById('admin-user-select');
+        const editUserForm = document.getElementById('edit-user-form');
+        const saveUserBtn = document.getElementById('save-user-btn');
+        const applyCsvBtn = document.getElementById('apply-csv-btn');
+        const floatingMessage = document.getElementById('floating-message');
+
+        // Variables globales
+        let currentUser = null;
+
+        // Paleta de colores para las tarjetas de categoría
+        const categoryColors = [
+            '#2a6aff', '#ff8500', '#4CAF50', '#8c00ff', '#F44336', '#FFC107', '#00BCD4', '#E91E63'
+        ];
+
+        // Función para mostrar un mensaje flotante
+        function showFloatingMessage(message) {
+            floatingMessage.textContent = message;
+            floatingMessage.classList.remove('hidden');
+            floatingMessage.style.opacity = '1';
+            setTimeout(() => {
+                floatingMessage.style.opacity = '0';
+                setTimeout(() => floatingMessage.classList.add('hidden'), 500);
+            }, 3000);
+        }
+
+        // Función para cambiar de pantalla
+        function showScreen(screenId) {
+            loginScreen.classList.add('hidden');
+            dashboardScreen.classList.add('hidden');
+            adminScreen.classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // Lógica de autenticación y navegación
+        function handleLogin() {
+            const username = userInput.value.trim();
+            currentUser = usersDB[username];
+
+            if (currentUser) {
+                if (currentUser.role === 'admin') {
+                    showScreen('admin-screen');
+                    populateAdminPanel();
+                } else {
+                    showScreen('dashboard-screen');
+                    renderDashboard(currentUser.evaluationData);
+                    userNameElem.textContent = currentUser.name;
+                    // Asegura que la primera pestaña esté activa al entrar
+                    tabs[0].click();
+                }
+                userInput.value = '';
+            } else {
+                alert('Usuario no encontrado. Por favor, intente de nuevo.');
+            }
+        }
+
+        // Evento para el botón de login y la tecla Enter
+        loginBtn.addEventListener('click', handleLogin);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleLogin();
+            }
+        });
+
+        // Lógica para el botón de volver en el dashboard y el admin
+        document.getElementById('logout-btn-dashboard').addEventListener('click', () => {
+            showScreen('login-screen');
+        });
+        document.getElementById('logout-btn-admin').addEventListener('click', () => {
+            showScreen('login-screen');
+        });
+
+        // Lógica para las pestañas del dashboard
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                tabContents.forEach(content => content.classList.add('hidden'));
+                const contentId = `content-${tab.id.split('-')[1]}`;
+                document.getElementById(contentId).classList.remove('hidden');
+                // Si la pestaña es tendencias, renderiza la gráfica
+                if (tab.id === 'tab-tendencias' && currentUser.evaluationData.trends.scores.length > 0) {
+                    renderChart(currentUser.evaluationData.trends.scores);
+                }
+            });
+        });
+
+        // Función para renderizar el dashboard con los datos del usuario
+        function renderDashboard(data) {
+            // Animación de barras de progreso
+            generalScoreBar.style.width = `${data.generalScore}%`;
+            generalScoreText.textContent = `${data.generalScore}%`;
+            callGoalBar.style.width = `${data.callGoal}%`;
+            callGoalText.textContent = `${data.callGoal}%`;
+
+            // Renderizar tarjetas de categorías
+            renderCategoryCards(data.categories);
+            
+            // Renderizar tendencias
+            document.getElementById('trend-2months').textContent = data.trends.last3Months[0];
+            document.getElementById('trend-1month').textContent = data.trends.last3Months[1];
+            document.getElementById('trend-current').textContent = data.trends.last3Months[2];
+            
+            // Emoji de tendencia
+            const trendEmoji = document.getElementById('trend-emoji');
+            if (data.trends.last3Months[2] > data.trends.last3Months[1]) {
+                trendEmoji.textContent = '📈';
+            } else if (data.trends.last3Months[2] < data.trends.last3Months[1]) {
+                trendEmoji.textContent = '📉';
+            } else {
+                trendEmoji.textContent = '↔️';
+            }
+
+            // Metricas destacadas
+            document.getElementById('major-improvement-text').textContent = data.trends.improvement.text;
+            document.getElementById('critical-area-text').textContent = data.trends.critical.text;
+
+            // Renderizar insignias
+            renderBadges(data.badges.earned, data.badges.next);
+
+            // Enlace de plan de mejora
+            document.getElementById('improvement-plan-btn').onclick = () => {
+                window.open(data.improvementPlanLink, '_blank');
+            };
+        }
+
+        // Función para renderizar las tarjetas de categoría
+        function renderCategoryCards(categories) {
+            categoriesContainer.innerHTML = '';
+            categories.forEach((category, index) => {
+                const cardColor = categoryColors[index % categoryColors.length];
+                const scoreColor = category.score >= 7.0 ? 'border-green-500' : 'border-red-500';
+                
+                const cardHTML = `
+                    <div class="bg-gray-100 p-6 rounded-2xl shadow-md transition-all duration-300 hover:scale-105 hover:shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-semibold flex items-center gap-2" style="color: ${cardColor};">
+                                ${category.name} ${category.emoji}
+                            </h3>
+                            <div class="circular-progress font-bold text-lg" style="color: ${cardColor};">
+                                <span class="circular-progress-text">${category.score.toFixed(1)}</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-center mb-4">
+                            <div class="flex bg-gray-200 rounded-full p-1 border border-gray-300">
+                                <button class="tab-btn px-4 py-2 text-xs font-medium rounded-full transition-colors" data-tab="supervision" data-card-index="${index}" style="background-color: ${cardColor}; color: white; border-color: ${cardColor};">
+                                    Supervisión
+                                </button>
+                                <button class="tab-btn px-4 py-2 text-xs font-medium rounded-full transition-colors" data-tab="quality" data-card-index="${index}">
+                                    Calidad
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 mb-4 text-sm" data-comment-area="${index}">${category.supervisionComment}</p>
+                        <div class="border-t border-gray-300 pt-4">
+                            <button class="criteria-toggle-btn w-full text-left font-medium text-gray-700 flex items-center justify-between">
+                                Criterios de Calificación
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <ul class="criteria-list hidden mt-2 text-gray-500 text-sm">
+                                ${category.criteria.map(c => `<li>• ${c.name}: <span class="font-bold">${c.score.toFixed(1)}</span></li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                categoriesContainer.innerHTML += cardHTML;
+            });
+            // Añadir event listeners después de renderizar
+            addCardEventListeners();
+        }
+
+        // Lógica para los eventos de las tarjetas
+        function addCardEventListeners() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cardIndex = btn.dataset.card-index;
+                    const tabType = btn.dataset.tab;
+                    const cardButtons = document.querySelectorAll(`.tab-btn[data-card-index="${cardIndex}"]`);
+                    const commentArea = document.querySelector(`[data-comment-area="${cardIndex}"]`);
+                    
+                    cardButtons.forEach(b => {
+                        b.style.backgroundColor = '';
+                        b.style.color = '';
+                        b.style.borderColor = '';
+                    });
+                    
+                    btn.style.backgroundColor = categoryColors[cardIndex % categoryColors.length];
+                    btn.style.color = 'white';
+                    btn.style.borderColor = categoryColors[cardIndex % categoryColors.length];
+
+                    if (tabType === 'supervision') {
+                        commentArea.textContent = currentUser.evaluationData.categories[cardIndex].supervisionComment;
+                    } else {
+                        commentArea.textContent = currentUser.evaluationData.categories[cardIndex].qualityComment;
+                    }
+                });
+            });
+
+            document.querySelectorAll('.criteria-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const list = btn.nextElementSibling;
+                    const arrow = btn.querySelector('svg');
+                    list.classList.toggle('hidden');
+                    arrow.classList.toggle('rotate-180');
+                });
+            });
+        }
+        
+        // Función para renderizar insignias
+        function renderBadges(earned, next) {
+            const earnedContainer = document.getElementById('badges-container');
+            const nextContainer = document.getElementById('next-badges-container');
+            
+            earnedContainer.innerHTML = '';
+            earned.forEach(badge => {
+                earnedContainer.innerHTML += `
+                    <div class="bg-gray-100 p-6 rounded-2xl shadow-md">
+                        <h4 class="text-lg font-semibold flex items-center gap-2">${badge.emoji} ${badge.title}</h4>
+                        <p class="text-gray-600 text-sm mt-1">${badge.description}</p>
+                    </div>
+                `;
+            });
+            
+            nextContainer.innerHTML = '';
+            next.forEach(badge => {
+                nextContainer.innerHTML += `
+                    <div class="bg-gray-100 p-6 rounded-2xl shadow-md">
+                        <h4 class="text-lg font-semibold flex items-center gap-2">${badge.emoji} Próxima Insignia: ${badge.title}</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600 mt-2">
+                            <li><strong>Fortaleza:</strong> ${badge.strengths}</li>
+                            <li><strong>Meta:</strong> ${badge.meta}</li>
+                        </ul>
+                    </div>
+                `;
+            });
+        }
+
+        // Lógica para el gráfico
+        function renderChart(scores) {
+            const canvas = document.getElementById('performance-chart');
+            const ctx = canvas.getContext('2d');
+            const tooltip = document.getElementById('tooltip');
+            
+            // Destruir el gráfico existente si lo hay
+            if (window.myChart) {
+                window.myChart.destroy();
+            }
+
+            const data = {
+                labels: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'],
+                datasets: [{
+                    label: 'Puntaje de Evaluación',
+                    data: scores,
+                    borderColor: '#ff8500',
+                    backgroundColor: '#ff8500',
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            };
+
+            const options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Puntaje'
+                        },
+                        ticks: {
+                            stepSize: 10,
+                            callback: function(value) {
+                                return value;
+                            }
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Módulo'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: false, // Desactivar el tooltip por defecto
+                        external: function(context) {
+                            // Mostrar tooltip personalizado
+                            const tooltipModel = context.tooltip;
+                            if (tooltipModel.opacity === 0) {
+                                tooltip.style.opacity = '0';
+                                return;
+                            }
+                            if (tooltipModel.dataPoints.length > 0) {
+                                const dataPoint = tooltipModel.dataPoints[0];
+                                const label = dataPoint.label;
+                                const score = dataPoint.raw;
+                                tooltip.innerHTML = `<strong>${label}:</strong> ${score} puntos`;
+                                tooltip.style.left = `${dataPoint.element.x}px`;
+                                tooltip.style.top = `${dataPoint.element.y - 40}px`;
+                                tooltip.style.opacity = '1';
+                            }
+                        }
+                    }
+                }
+            };
+            
+            // Cargar la librería Chart.js dinámicamente
+            if (typeof Chart === 'undefined') {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+                script.onload = () => {
+                    window.myChart = new Chart(ctx, { type: 'line', data: data, options: options });
+                };
+                document.head.appendChild(script);
+            } else {
+                window.myChart = new Chart(ctx, { type: 'line', data: data, options: options });
+            }
+        }
+        
+        // --- Lógica del Panel de Administración ---
+
+        // Función para poblar el panel de administración
+        function populateAdminPanel() {
+            // Llenar el selector de usuarios
+            adminUserSelect.innerHTML = '';
+            Object.keys(usersDB).filter(user => usersDB[user].role === 'user').forEach(user => {
+                const option = document.createElement('option');
+                option.value = user;
+                option.textContent = user;
+                adminUserSelect.appendChild(option);
+            });
+            // Cargar los datos del primer usuario por defecto
+            loadUserDataForEditing();
+        }
+
+        // Función para cargar los datos de un usuario en el formulario de edición
+        function loadUserDataForEditing() {
+            const selectedUser = adminUserSelect.value;
+            const userData = usersDB[selectedUser].evaluationData;
+            editUserForm.innerHTML = ''; // Limpiar formulario anterior
+            
+            // Crea campos para cada dato
+            const createField = (id, label, type = 'text', value, isTextarea = false) => {
+                const div = document.createElement('div');
+                div.classList.add('flex', 'flex-col');
+                const labelElem = document.createElement('label');
+                labelElem.htmlFor = id;
+                labelElem.textContent = label;
+                labelElem.classList.add('text-gray-700', 'font-medium', 'mb-1');
+                
+                let input;
+                if (isTextarea) {
+                    input = document.createElement('textarea');
+                    input.value = value;
+                } else {
+                    input = document.createElement('input');
+                    input.type = type;
+                    input.value = value;
+                }
+                
+                input.id = id;
+                input.classList.add('w-full', 'px-4', 'py-2', 'rounded-xl', 'border-2', 'border-gray-300', 'focus:ring-blue-500', 'focus:border-blue-500', 'transition-colors');
+                input.dataset.originalValue = value;
+
+                // Feedback visual de edición
+                input.addEventListener('input', (e) => {
+                    e.target.style.borderColor = e.target.value !== e.target.dataset.originalValue ? '#ff8500' : '#d1d5db';
+                });
+                
+                div.appendChild(labelElem);
+                div.appendChild(input);
+                editUserForm.appendChild(div);
+            };
+
+            // Campos principales
+            createField('generalScore', 'Calificación General', 'number', userData.generalScore);
+            createField('callGoal', 'Meta de Llamadas', 'number', userData.callGoal);
+
+            // Campos de categorías
+            userData.categories.forEach((category, catIndex) => {
+                createField(`category-name-${catIndex}`, `Categoría`, 'text', category.name);
+                createField(`category-score-${catIndex}`, `Puntaje ${category.name}`, 'number', category.score);
+                createField(`supervision-comment-${catIndex}`, `Comentario de Supervisión ${category.name}`, 'text', category.supervisionComment, true);
+                createField(`quality-comment-${catIndex}`, `Comentario de Calidad ${category.name}`, 'text', category.qualityComment, true);
+                
+                // Criterios
+                category.criteria.forEach((criterion, critIndex) => {
+                    createField(`criterion-name-${catIndex}-${critIndex}`, `Criterio ${critIndex+1}`, 'text', criterion.name);
+                    createField(`criterion-score-${catIndex}-${critIndex}`, `Puntaje Criterio ${critIndex+1}`, 'number', criterion.score);
+                });
+            });
+
+            // Campos de tendencias
+            userData.trends.scores.forEach((score, index) => {
+                createField(`trend-score-${index}`, `M${index+1} Puntaje`, 'number', score);
+            });
+            createField('improvement-text', 'Mayor Mejora', 'text', userData.trends.improvement.text, true);
+            createField('critical-area-text', 'Área Crítica', 'text', userData.trends.critical.text, true);
+            
+            // Campos de insignias obtenidas
+            userData.badges.earned.forEach((badge, index) => {
+                createField(`earned-badge-title-${index}`, `Insignia Obtenida ${index+1} Título`, 'text', badge.title);
+                createField(`earned-badge-desc-${index}`, `Insignia Obtenida ${index+1} Descripción`, 'text', badge.description, true);
+            });
+            
+            // Campos de próximas insignias
+            userData.badges.next.forEach((badge, index) => {
+                createField(`next-badge-title-${index}`, `Próxima Insignia ${index+1} Título`, 'text', badge.title);
+                createField(`next-badge-strengths-${index}`, `Próxima Insignia ${index+1} Fortalezas`, 'text', badge.strengths, true);
+                createField(`next-badge-meta-${index}`, `Próxima Insignia ${index+1} Meta`, 'text', badge.meta, true);
+            });
+
+            // Enlace de plan de mejora
+            createField('improvement-plan-link', 'Enlace Plan de Mejora', 'url', userData.improvementPlanLink);
+        }
+
+        // Lógica para guardar los cambios del formulario
+        saveUserBtn.addEventListener('click', () => {
+            const selectedUser = adminUserSelect.value;
+            const userData = usersDB[selectedUser].evaluationData;
+            
+            // Validación básica
+            const generalScoreInput = document.getElementById('generalScore');
+            const callGoalInput = document.getElementById('callGoal');
+
+            if (generalScoreInput.value < 0 || generalScoreInput.value > 100) {
+                alert('La Calificación General debe ser entre 0 y 100.');
+                return;
+            }
+            if (callGoalInput.value < 0 || callGoalInput.value > 100) {
+                alert('La Meta de Llamadas debe ser entre 0 y 100.');
+                return;
+            }
+
+            // Actualiza los campos principales
+            userData.generalScore = parseInt(generalScoreInput.value);
+            userData.callGoal = parseInt(callGoalInput.value);
+
+            // Actualiza categorías
+            userData.categories.forEach((category, catIndex) => {
+                category.name = document.getElementById(`category-name-${catIndex}`).value;
+                category.score = parseFloat(document.getElementById(`category-score-${catIndex}`).value);
+                category.supervisionComment = document.getElementById(`supervision-comment-${catIndex}`).value;
+                category.qualityComment = document.getElementById(`quality-comment-${catIndex}`).value;
+                category.criteria.forEach((criterion, critIndex) => {
+                    criterion.name = document.getElementById(`criterion-name-${catIndex}-${critIndex}`).value;
+                    criterion.score = parseFloat(document.getElementById(`criterion-score-${catIndex}-${critIndex}`).value);
+                });
+            });
+
+            // Actualiza tendencias
+            userData.trends.scores = userData.trends.scores.map((score, index) => {
+                return parseFloat(document.getElementById(`trend-score-${index}`).value);
+            });
+            // Recalcular los últimos 3 meses
+            const trendsScores = userData.trends.scores;
+            userData.trends.last3Months = [trendsScores[trendsScores.length - 3], trendsScores[trendsScores.length - 2], trendsScores[trendsScores.length - 1]];
+
+            userData.trends.improvement.text = document.getElementById('improvement-text').value;
+            userData.trends.critical.text = document.getElementById('critical-area-text').value;
+
+            // Actualiza insignias
+            userData.badges.earned.forEach((badge, index) => {
+                badge.title = document.getElementById(`earned-badge-title-${index}`).value;
+                badge.description = document.getElementById(`earned-badge-desc-${index}`).value;
+            });
+            userData.badges.next.forEach((badge, index) => {
+                badge.title = document.getElementById(`next-badge-title-${index}`).value;
+                badge.strengths = document.getElementById(`next-badge-strengths-${index}`).value;
+                badge.meta = document.getElementById(`next-badge-meta-${index}`).value;
+            });
+            
+            // Actualiza el enlace del plan de mejora
+            userData.improvementPlanLink = document.getElementById('improvement-plan-link').value;
+
+            showFloatingMessage('Datos guardados correctamente ✅');
+            
+            // Recargar el formulario para resetear los colores de borde
+            loadUserDataForEditing();
+        });
+
+        // Event listener para cambiar de usuario en el panel de admin
+        adminUserSelect.addEventListener('change', loadUserDataForEditing);
+
+        // --- Lógica de Carga y Descarga de CSV ---
+
+        // Función para escapar campos en CSV (maneja comas y comillas dobles)
+        function escapeCsvField(field) {
+            // Asegúrate de que el campo sea una cadena antes de usar .includes()
+            const stringField = String(field);
+            if (stringField.includes(',') || stringField.includes('"') || stringField.includes('\n')) {
+                return `"${stringField.replace(/"/g, '""')}"`;
+            }
+            return stringField;
+        }
+
+        // Función para descargar la plantilla CSV
+        downloadCsvBtn.addEventListener('click', () => {
+            const users = Object.keys(usersDB).filter(user => usersDB[user].role === 'user').map(user => ({
+                id: user,
+                ...usersDB[user].evaluationData
+            }));
+
+            // Definir los encabezados del CSV
+            const headers = [
+                'id',
+                'generalScore',
+                'callGoal',
+                ...users[0].categories.flatMap((cat, i) => [
+                    `category_name_${i}`,
+                    `category_score_${i}`,
+                    `supervision_comment_${i}`,
+                    `quality_comment_${i}`,
+                    ...cat.criteria.flatMap((crit, j) => [
+                        `criterion_name_${i}_${j}`,
+                        `criterion_score_${i}_${j}`
+                    ])
+                ]),
+                ...users[0].trends.scores.map((score, i) => `trend_score_${i}`),
+                'improvement_text',
+                'critical_area_text',
+                ...users[0].badges.earned.flatMap((badge, i) => [
+                    `earned_badge_title_${i}`,
+                    `earned_badge_description_${i}`
+                ]),
+                ...users[0].badges.next.flatMap((badge, i) => [
+                    `next_badge_title_${i}`,
+                    `next_badge_strengths_${i}`,
+                    `next_badge_meta_${i}`
+                ]),
+                'improvementPlanLink'
+            ];
+
+            const csvRows = [headers.map(escapeCsvField).join(',')];
+
+            users.forEach(user => {
+                const row = [
+                    user.id,
+                    user.generalScore,
+                    user.callGoal,
+                ];
+
+                user.categories.forEach(category => {
+                    row.push(category.name, category.score, category.supervisionComment, category.qualityComment);
+                    category.criteria.forEach(criterion => {
+                        row.push(criterion.name, criterion.score);
+                    });
+                });
+
+                user.trends.scores.forEach(score => row.push(score));
+                row.push(user.trends.improvement.text);
+                row.push(user.trends.critical.text);
+
+                user.badges.earned.forEach(badge => {
+                    row.push(badge.title, badge.description);
+                });
+
+                user.badges.next.forEach(badge => {
+                    row.push(badge.title, badge.strengths, badge.meta);
+                });
+                
+                row.push(user.improvementPlanLink);
+
+                csvRows.push(row.map(escapeCsvField).join(','));
+            });
+
+            const csvString = csvRows.join('\n');
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'plantilla_evaluacion.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showFloatingMessage('Plantilla CSV descargada con éxito 📥');
+        });
+
+        // Función para parsear una cadena CSV
+        function parseCSV(csvString) {
+            const rows = csvString.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (rows.length < 2) {
+                console.error("CSV must have at least a header and one row of data.");
+                return [];
+            }
+
+            const headers = rows[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').replace(/""/g, '"'));
+            const data = [];
+            
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const fields = [];
+                let inQuote = false;
+                let field = '';
+
+                for (let j = 0; j < row.length; j++) {
+                    const char = row[j];
+                    const nextChar = row[j + 1];
+
+                    if (char === '"') {
+                        if (inQuote && nextChar === '"') {
+                            field += '"';
+                            j++;
+                        } else {
+                            inQuote = !inQuote;
+                        }
+                    } else if (char === ',' && !inQuote) {
+                        fields.push(field.trim()); // Importante: limpia los espacios en blanco
+                        field = '';
+                    } else {
+                        field += char;
+                    }
+                }
+                fields.push(field.trim()); // Importante: limpia el último campo
+                
+                const userObj = {};
+                fields.forEach((val, colIndex) => {
+                    if (headers[colIndex]) {
+                        userObj[headers[colIndex]] = val;
+                    }
+                });
+                data.push(userObj);
+            }
+            return data;
+        }
+
+        let parsedCsvData = null;
+
+        // Lógica para cargar archivo CSV
+        uploadCsvInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const csvText = e.target.result;
+                try {
+                    parsedCsvData = parseCSV(csvText);
+                    // Comprueba si los datos se cargaron correctamente
+                    if (parsedCsvData.length > 0 && parsedCsvData[0].id) {
+                         showFloatingMessage('Archivo CSV cargado. Presione "Aplicar Cambios".');
+                         applyCsvBtn.classList.remove('hidden');
+                    } else {
+                         showFloatingMessage('El archivo CSV no tiene el formato correcto. Asegúrese de que contenga una columna "id".');
+                    }
+                } catch (error) {
+                    showFloatingMessage('Error al procesar el archivo CSV. Verifique el formato.');
+                    console.error('Error parsing CSV:', error);
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+        
+        // Lógica para aplicar los cambios del CSV
+        applyCsvBtn.addEventListener('click', () => {
+            if (!parsedCsvData || parsedCsvData.length === 0) {
+                showFloatingMessage('Por favor, cargue un archivo CSV primero.');
+                return;
+            }
+
+            let updatesCount = 0;
+            parsedCsvData.forEach(csvUser => {
+                const userId = csvUser.id;
+                if (usersDB[userId] && usersDB[userId].role === 'user') {
+                    const userData = usersDB[userId].evaluationData;
+
+                    // Actualizar los campos principales
+                    userData.generalScore = parseFloat(csvUser.generalScore) || 0;
+                    userData.callGoal = parseFloat(csvUser.callGoal) || 0;
+
+                    // Actualizar categorías
+                    let catIndex = 0;
+                    while (csvUser[`category_name_${catIndex}`] !== undefined) {
+                        if (!userData.categories[catIndex]) {
+                             userData.categories[catIndex] = { name: '', emoji: '', score: 0, supervisionComment: '', qualityComment: '', criteria: [] };
+                        }
+                        const category = userData.categories[catIndex];
+                        category.name = csvUser[`category_name_${catIndex}`] || '';
+                        category.score = parseFloat(csvUser[`category_score_${catIndex}`]) || 0;
+                        category.supervisionComment = csvUser[`supervision_comment_${catIndex}`] || '';
+                        category.qualityComment = csvUser[`quality_comment_${catIndex}`] || '';
+
+                        // Actualizar criterios
+                        let critIndex = 0;
+                        while (csvUser[`criterion_name_${catIndex}_${critIndex}`] !== undefined) {
+                            if (!category.criteria[critIndex]) {
+                                category.criteria[critIndex] = { name: '', score: 0 };
+                            }
+                            category.criteria[critIndex].name = csvUser[`criterion_name_${catIndex}_${critIndex}`] || '';
+                            category.criteria[critIndex].score = parseFloat(csvUser[`criterion_score_${catIndex}_${critIndex}`]) || 0;
+                            critIndex++;
+                        }
+                        catIndex++;
+                    }
+
+                    // Actualizar tendencias
+                    userData.trends.scores = [];
+                    let trendIndex = 0;
+                    while (csvUser[`trend_score_${trendIndex}`] !== undefined) {
+                         userData.trends.scores.push(parseFloat(csvUser[`trend_score_${trendIndex}`]) || 0);
+                         trendIndex++;
+                    }
+                    const trendsScores = userData.trends.scores;
+                    userData.trends.last3Months = [
+                        trendsScores[trendsScores.length - 3] || 0,
+                        trendsScores[trendsScores.length - 2] || 0,
+                        trendsScores[trendsScores.length - 1] || 0
+                    ];
+                    userData.trends.improvement.text = csvUser.improvement_text || '';
+                    userData.trends.critical.text = csvUser.critical_area_text || '';
+
+                    // Actualizar insignias
+                    userData.badges.earned = [];
+                    let earnedBadgeIndex = 0;
+                    while (csvUser[`earned_badge_title_${earnedBadgeIndex}`] !== undefined) {
+                        userData.badges.earned.push({
+                            emoji: '🏆', // Asume un emoji por defecto
+                            title: csvUser[`earned_badge_title_${earnedBadgeIndex}`] || '',
+                            description: csvUser[`earned_badge_description_${earnedBadgeIndex}`] || ''
+                        });
+                        earnedBadgeIndex++;
+                    }
+                    
+                    userData.badges.next = [];
+                    let nextBadgeIndex = 0;
+                    while (csvUser[`next_badge_title_${nextBadgeIndex}`] !== undefined) {
+                        userData.badges.next.push({
+                            emoji: '🌟', // Asume un emoji por defecto
+                            title: csvUser[`next_badge_title_${nextBadgeIndex}`] || '',
+                            strengths: csvUser[`next_badge_strengths_${nextBadgeIndex}`] || '',
+                            meta: csvUser[`next_badge_meta_${nextBadgeIndex}`] || ''
+                        });
+                        nextBadgeIndex++;
+                    }
+
+                    // Actualizar el enlace del plan de mejora
+                    userData.improvementPlanLink = csvUser.improvementPlanLink || '';
+                    
+                    updatesCount++;
+                }
+            });
+            
+            showFloatingMessage(`Datos de ${updatesCount} usuarios actualizados con éxito desde el CSV ✅`);
+            
+            // Ocultar el botón de aplicar y limpiar el input de archivo
+            applyCsvBtn.classList.add('hidden');
+            uploadCsvInput.value = '';
+            parsedCsvData = null;
+            
+            // Volver a cargar el formulario con los datos actualizados
+            loadUserDataForEditing();
+        });
+
+    </script>
+</body>
+</html>
